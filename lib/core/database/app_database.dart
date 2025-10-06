@@ -1,10 +1,11 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:aroma_tracker/models/essential_oil.dart' as model;
-import 'package:aroma_tracker/models/blend.dart' as model;
+import 'package:aroma_tracker/models/essential_oil.dart';
+import 'package:aroma_tracker/models/blend.dart';
 
 part 'app_database.g.dart';
 
@@ -14,10 +15,10 @@ class EssentialOils extends Table {
   TextColumn get userId => text()();
   TextColumn get name => text()();
   TextColumn get brand => text()();
-  TextColumn get category => textEnum<model.OilCategory>()();
+  TextColumn get category => textEnum<OilCategory>()();
   DateTimeColumn get purchaseDate => dateTime()();
   DateTimeColumn get openDate => dateTime().nullable()();
-  TextColumn get status => textEnum<model.OilStatus>()();
+  TextColumn get status => textEnum<OilStatus>()();
   RealColumn get sizeMl => real().nullable()();
   RealColumn get price => real().nullable()();
   TextColumn get purchaseLocation => text().nullable()();
@@ -38,7 +39,7 @@ class Blends extends Table {
   TextColumn get name => text()();
   TextColumn get description => text().nullable()();
   TextColumn get recipe => text().map(const RecipeConverter())();
-  TextColumn get purpose => textEnum<model.BlendPurpose>().nullable()();
+  TextColumn get purpose => textEnum<BlendPurpose>().nullable()();
   IntColumn get rating => integer().nullable()();
   TextColumn get notes => text().nullable()();
   TextColumn get photoUrls => text().map(const StringListConverter())();
@@ -68,52 +69,24 @@ class StringListConverter extends TypeConverter<List<String>, String> {
   }
 }
 
-/// Converter for Recipe (List<BlendIngredient>)
+/// Converter for Recipe - List of BlendIngredient
 class RecipeConverter
-    extends TypeConverter<List<model.BlendIngredient>, String> {
+    extends TypeConverter<List<BlendIngredient>, String> {
   const RecipeConverter();
 
   @override
-  List<model.BlendIngredient> fromSql(String fromDb) {
+  List<BlendIngredient> fromSql(String fromDb) {
     if (fromDb.isEmpty) return [];
-    final List<dynamic> json =
-        (const _JsonConverter<List<dynamic>>()).fromSql(fromDb);
-    return json
-        .map((item) => model.BlendIngredient.fromJson(item))
+    final List<dynamic> jsonList = jsonDecode(fromDb) as List<dynamic>;
+    return jsonList
+        .map((item) => BlendIngredient.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
   @override
-  String toSql(List<model.BlendIngredient> value) {
-    final json = value.map((item) => item.toJson()).toList();
-    return (const _JsonConverter<List<dynamic>>()).toSql(json);
-  }
-}
-
-/// Generic JSON converter
-class _JsonConverter<T> extends TypeConverter<T, String> {
-  const _JsonConverter();
-
-  @override
-  T fromSql(String fromDb) {
-    return _jsonDecode(fromDb) as T;
-  }
-
-  @override
-  String toSql(T value) {
-    return _jsonEncode(value);
-  }
-
-  static dynamic _jsonDecode(String source) {
-    // Simple JSON parsing - in production, use dart:convert
-    // This is a placeholder
-    return source;
-  }
-
-  static String _jsonEncode(dynamic value) {
-    // Simple JSON encoding - in production, use dart:convert
-    // This is a placeholder
-    return value.toString();
+  String toSql(List<BlendIngredient> value) {
+    final jsonList = value.map((item) => item.toJson()).toList();
+    return jsonEncode(jsonList);
   }
 }
 
